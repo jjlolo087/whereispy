@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>機密代號：潛伏者 | 50地點擴充版</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Noto Serif TC 與 Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        noir: {
+                            bg: '#09090b',
+                            surface: '#141418',
+                            card: '#1b1b21',
+                            border: '#2c2c36',
+                            blood: '#8b0000',
+                            bloodLight: '#c0392b',
+                            parchment: '#dbd4c6',
+                            parchmentMuted: '#9a9285',
+                            gold: '#d4b475',
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Noto Serif TC"', 'Georgia', 'serif'],
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 全域暗黑機密卷宗風格 */
+        body {
+            background-color: #09090b;
+            color: #dbd4c6;
+            font-family: 'Noto Sans TC', sans-serif;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(139, 0, 0, 0.14) 0%, transparent 58%),
+                repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .dossier-panel {
+            background-color: #141418;
+            border: 1px solid #2c2c36;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(219, 212, 198, 0.05);
+        }
+
+        .parchment-card {
+            background: linear-gradient(155deg, #24201c 0%, #141211 100%);
+            border: 1px solid #4d4337;
+            box-shadow: 0 16px 42px rgba(0,0,0,0.88), inset 0 0 36px rgba(0,0,0,0.55);
+        }
+
+        .spy-card {
+            background: linear-gradient(155deg, #280a0a 0%, #100505 100%);
+            border: 1px solid #8b0000;
+            box-shadow: 0 16px 42px rgba(139,0,0,0.32), inset 0 0 36px rgba(139,0,0,0.22);
+        }
+
+        .stamp-border {
+            border: 2px dashed rgba(192, 57, 43, 0.65);
+            transform: rotate(-4deg);
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #a31212 0%, #6b0000 100%);
+            border: 1px solid #c0392b;
+            color: #f5efe3;
+            box-shadow: 0 4px 16px rgba(139, 0, 0, 0.38);
+            transition: all 0.18s ease;
+        }
+        .btn-primary:hover { filter: brightness(1.1); }
+        .btn-primary:active { transform: translateY(1px); box-shadow: 0 2px 8px rgba(139,0,0,0.5); }
+
+        .btn-secondary {
+            background-color: #1b1b21;
+            border: 1px solid #393945;
+            color: #dbd4c6;
+            transition: all 0.18s ease;
+        }
+        .btn-secondary:hover { background-color: #25252e; border-color: #525261; }
+
+        /* 候選地點卡片排除狀態 */
+        .location-eliminated {
+            opacity: 0.36;
+            filter: grayscale(100%);
+        }
+        .location-eliminated .loc-title {
+            text-decoration: line-through;
+            text-decoration-color: #c0392b;
+            text-decoration-thickness: 2.5px;
+        }
+
+        /* 圖片暗黑濾鏡與遮罩 */
+        .loc-img-overlay {
+            background: linear-gradient(180deg, rgba(10,10,12,0.12) 0%, rgba(10,10,12,0.68) 60%, rgba(10,10,12,0.96) 100%);
+        }
+
+        /* 隱藏滾動條 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 動畫 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.28s ease-out forwards; }
+
+        @keyframes pulseRed {
+            0%, 100% { color: #c0392b; text-shadow: 0 0 8px rgba(192,57,43,0.45); }
+            50% { color: #ff5252; text-shadow: 0 0 18px rgba(255,82,82,0.9); }
+        }
+        .timer-urgent { animation: pulseRed 1s infinite; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-start px-3 py-4 sm:py-6">
+
+    <!-- 頂部訊息提示（替代 alert） -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- 主容器（手機優先寬度） -->
+    <div class="w-full max-w-lg mx-auto flex flex-col gap-4">
+
+        <!-- ==================== 1. 主畫面 ==================== -->
+        <section id="screen-home" class="animate-fade-in flex flex-col items-center justify-center min-h-[84vh] text-center px-1">
+            <div class="mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-noir-blood/70 bg-noir-blood/15 text-noir-bloodLight text-[11px] tracking-widest font-serif">
+                <span>TOP SECRET</span>
+                <span>•</span>
+                <span>50 地點擴充版</span>
+            </div>
+
+            <h1 class="font-serif text-4xl sm:text-5xl font-black tracking-wider text-noir-parchment drop-shadow-[0_4px_14px_rgba(0,0,0,0.95)] mb-2">
+                機密代號：潛伏者
+            </h1>
+            <p class="font-serif text-sm text-noir-parchmentMuted tracking-widest mb-7">
+                每個人都在演戲，只有一人不知道劇本。
+            </p>
+
+            <div class="dossier-panel rounded-xl p-5 w-full text-left mb-7 relative overflow-hidden">
+                <div class="absolute -right-3 -top-5 text-noir-blood/10 font-serif text-8xl font-black select-none pointer-events-none">
+                    密
+                </div>
+                <h2 class="font-serif text-xs text-noir-bloodLight font-bold tracking-widest mb-3 border-b border-noir-border pb-2">
+                    機密檔案摘要｜行動守則
+                </h2>
+                <ul class="text-xs sm:text-sm text-noir-parchment/90 space-y-2 leading-relaxed">
+                    <li>• 內建 <strong class="text-white">30 個正常場景</strong> ＋ <strong class="text-white">20 個特殊虛構場景</strong>（共 50 地點）。</li>
+                    <li>• 每局嚴格隨機公開 <strong class="text-white">12 個候選地點</strong>，搭配暗黑主題配圖。</li>
+                    <li>• 全程只需 <strong class="text-white">一部手機</strong>，輪流傳閱並嚴格防偷窺。</li>
+                    <li>• 離線單機可用，自動記憶玩家設定與名單。</li>
+                </ul>
+            </div>
+
+            <div class="w-full flex flex-col gap-3">
+                <button onclick="goToScreen('setup')" class="btn-primary w-full py-4 rounded-xl font-serif text-lg font-bold tracking-widest">
+                    開始建立機密檔案
+                </button>
+                <button onclick="openAtlasScreen()" class="btn-secondary w-full py-3.5 rounded-xl font-serif text-sm font-bold tracking-widest text-noir-parchment/90">
+                    查看所有地點圖鑑（50 個）
+                </button>
+            </div>
+            <p class="mt-4 text-[11px] text-noir-parchmentMuted/70">離線單機版 • 繁體中文（香港用語）</p>
+        </section>
+
+        <!-- ==================== 2. 地點圖鑑畫面 ==================== -->
+        <section id="screen-atlas" class="hidden animate-fade-in flex flex-col gap-3 pb-8">
+            <div class="flex items-center justify-between border-b border-noir-border pb-3 sticky top-0 z-20 bg-noir-bg/95 backdrop-blur-md pt-1">
+                <button onclick="goToScreen('home')" class="text-sm text-noir-parchmentMuted hover:text-noir-parchment py-1 px-2">
+                    ← 返回
+                </button>
+                <h2 class="font-serif text-base font-bold tracking-widest text-noir-parchment">機密地點圖鑑</h2>
+                <span id="atlas-count-badge" class="text-[11px] font-serif text-noir-bloodLight border border-noir-blood/60 rounded-full px-2 py-0.5">50</span>
+            </div>
+
+            <!-- 圖鑑篩選 -->
+            <div class="grid grid-cols-3 gap-2">
+                <button id="atlas-tab-all" onclick="filterAtlas('all')" class="py-2 rounded-lg text-xs font-serif font-bold border transition-all">全部 (50)</button>
+                <button id="atlas-tab-normal" onclick="filterAtlas('normal')" class="py-2 rounded-lg text-xs font-serif font-bold border transition-all">正常 (30)</button>
+                <button id="atlas-tab-special" onclick="filterAtlas('special')" class="py-2 rounded-lg text-xs font-serif font-bold border transition-all">特殊 (20)</button>
+            </div>
+
+            <div id="atlas-grid" class="grid grid-cols-2 gap-2.5 mt-1">
+                <!-- 動態生成所有地點圖鑑 -->
+            </div>
+        </section>
+
+        <!-- ==================== 3. 設定畫面 ==================== -->
+        <section id="screen-setup" class="hidden animate-fade-in flex flex-col gap-4 pb-8">
+            <div class="flex items-center justify-between border-b border-noir-border pb-3">
+                <button onclick="goToScreen('home')" class="text-sm text-noir-parchmentMuted hover:text-noir-parchment py-1 px-2">
+                    ← 返回
+                </button>
+                <h2 class="font-serif text-lg font-bold tracking-widest text-noir-parchment">建立機密任務</h2>
+                <div class="w-12"></div>
+            </div>
+
+            <!-- 場景類型選擇 -->
+            <div class="dossier-panel rounded-xl p-4">
+                <label class="block font-serif text-xs tracking-widest text-noir-parchmentMuted mb-3">
+                    01. 選擇場景資料庫
+                </label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="mode-normal" onclick="selectMode('normal')" class="p-2.5 rounded-lg border text-center transition-all">
+                        <div class="font-serif font-bold text-sm mb-0.5">正常</div>
+                        <div class="text-[10px] text-noir-parchmentMuted">30 個現實地點</div>
+                    </button>
+                    <button id="mode-special" onclick="selectMode('special')" class="p-2.5 rounded-lg border text-center transition-all">
+                        <div class="font-serif font-bold text-sm mb-0.5">特殊</div>
+                        <div class="text-[10px] text-noir-parchmentMuted">20 個虛構場景</div>
+                    </button>
+                    <button id="mode-mixed" onclick="selectMode('mixed')" class="p-2.5 rounded-lg border text-center transition-all">
+                        <div class="font-serif font-bold text-sm mb-0.5">混合</div>
+                        <div class="text-[10px] text-noir-parchmentMuted">全部 50 地點</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 人數與 Spy 設定 -->
+            <div class="dossier-panel rounded-xl p-4 flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <label class="block font-serif text-xs tracking-widest text-noir-parchmentMuted">02. 玩家人數</label>
+                        <span class="text-[11px] text-noir-parchmentMuted/70">支援 3 至 12 人</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="changePlayerCount(-1)" class="btn-secondary w-9 h-9 rounded-lg text-lg font-bold flex items-center justify-center">−</button>
+                        <span id="display-player-count" class="font-serif text-xl font-bold w-6 text-center">5</span>
+                        <button onclick="changePlayerCount(1)" class="btn-secondary w-9 h-9 rounded-lg text-lg font-bold flex items-center justify-center">+</button>
+                    </div>
+                </div>
+
+                <div class="border-t border-noir-border pt-4 flex items-center justify-between">
+                    <div>
+                        <label class="block font-serif text-xs tracking-widest text-noir-parchmentMuted">03. Spy（潛伏者）人數</label>
+                        <span id="spy-limit-hint" class="text-[11px] text-noir-parchmentMuted/70">最多 2 名</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="changeSpyCount(-1)" class="btn-secondary w-9 h-9 rounded-lg text-lg font-bold flex items-center justify-center">−</button>
+                        <span id="display-spy-count" class="font-serif text-xl font-bold text-noir-bloodLight w-6 text-center">1</span>
+                        <button onclick="changeSpyCount(1)" class="btn-secondary w-9 h-9 rounded-lg text-lg font-bold flex items-center justify-center">+</button>
+                    </div>
+                </div>
+
+                <div class="border-t border-noir-border pt-4">
+                    <label class="block font-serif text-xs tracking-widest text-noir-parchmentMuted mb-2">04. 預設討論時間</label>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="setSetupDiscussMinutes(3)" id="setup-min-3" class="py-1.5 rounded-lg text-xs font-serif font-bold border">3 分鐘</button>
+                        <button onclick="setSetupDiscussMinutes(5)" id="setup-min-5" class="py-1.5 rounded-lg text-xs font-serif font-bold border">5 分鐘</button>
+                        <button onclick="setSetupDiscussMinutes(8)" id="setup-min-8" class="py-1.5 rounded-lg text-xs font-serif font-bold border">8 分鐘</button>
+                        <button onclick="setSetupDiscussMinutes(10)" id="setup-min-10" class="py-1.5 rounded-lg text-xs font-serif font-bold border">10 分鐘</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 玩家名稱 -->
+            <div class="dossier-panel rounded-xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <label class="font-serif text-xs tracking-widest text-noir-parchmentMuted">05. 玩家代號／姓名</label>
+                    <span class="text-[11px] text-noir-parchmentMuted/70">自動記憶於本機</span>
+                </div>
+                <div id="player-names-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <!-- 動態生成 -->
+                </div>
+            </div>
+
+            <button onclick="startNewGame()" class="btn-primary w-full py-4 rounded-xl font-serif text-base sm:text-lg font-bold tracking-widest mt-1">
+                開始分配機密身份
+            </button>
+        </section>
+
+        <!-- ==================== 4. 防偷窺交接與角色卡 ==================== -->
+        <section id="screen-reveal" class="hidden animate-fade-in flex flex-col items-center justify-center min-h-[82vh] gap-4">
+            <div class="w-full flex items-center justify-between text-xs text-noir-parchmentMuted font-serif px-1">
+                <span>機密身份派發</span>
+                <span id="reveal-progress">第 1 / 5 位</span>
+            </div>
+
+            <!-- 交接遮罩 -->
+            <div id="reveal-handoff-box" class="dossier-panel rounded-2xl p-6 sm:p-8 w-full text-center flex flex-col items-center gap-6">
+                <div class="w-16 h-16 rounded-full border-2 border-noir-border bg-noir-bg flex items-center justify-center text-noir-parchmentMuted">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-xs tracking-widest text-noir-parchmentMuted mb-2">請將手機交給</p>
+                    <h3 id="handoff-player-name" class="font-serif text-3xl font-bold text-noir-parchment tracking-wide">玩家 1</h3>
+                </div>
+                <p class="text-xs text-noir-parchmentMuted/80 leading-relaxed max-w-xs">
+                    確認周圍無人偷窺後，點擊下方按鈕查閱你的機密身份。
+                </p>
+                <button onclick="showPlayerCard()" class="btn-primary w-full py-4 rounded-xl font-serif text-base font-bold tracking-widest">
+                    點擊揭曉機密檔案
+                </button>
+            </div>
+
+            <!-- 角色卡（只顯示兩項資料） -->
+            <div id="reveal-card-box" class="hidden w-full flex flex-col gap-4">
+                <div id="identity-card-style" class="parchment-card rounded-2xl overflow-hidden relative min-h-[330px] flex flex-col">
+                    <!-- 平民卡片背景圖區域 -->
+                    <div id="card-bg-image-wrap" class="relative w-full h-36 overflow-hidden border-b border-noir-border/70">
+                        <img id="card-location-img" src="" alt="地點封面" class="w-full h-full object-cover opacity-80">
+                        <div class="loc-img-overlay absolute inset-0"></div>
+                        <div class="stamp-border absolute top-3 right-3 px-2 py-0.5 text-[10px] font-serif font-bold tracking-widest text-noir-bloodLight uppercase">
+                            CONFIDENTIAL
+                        </div>
+                        <div class="absolute bottom-2 left-4 text-[11px] font-serif text-noir-parchment/90">
+                            檔案持有人：<span id="card-owner-name" class="font-bold text-white">玩家 1</span>
+                        </div>
+                    </div>
+
+                    <div class="p-6 flex-1 flex flex-col items-center justify-center text-center">
+                        <!-- 平民：只顯示所屬地點與角色 -->
+                        <div id="civilian-content" class="hidden flex flex-col gap-4 w-full">
+                            <div class="border-b border-noir-border/80 pb-3.5">
+                                <span class="block text-[11px] tracking-widest text-noir-parchmentMuted mb-1">所屬地點</span>
+                                <div id="card-location-name" class="font-serif text-2xl sm:text-3xl font-black text-noir-parchment tracking-wide"></div>
+                            </div>
+                            <div>
+                                <span class="block text-[11px] tracking-widest text-noir-parchmentMuted mb-1">你的角色</span>
+                                <div id="card-role-name" class="font-serif text-xl sm:text-2xl font-bold text-noir-gold tracking-wide"></div>
+                            </div>
+                        </div>
+
+                        <!-- Spy：紅色警戒視覺，絕不洩露地點 -->
+                        <div id="spy-content" class="hidden flex flex-col gap-4 w-full py-4">
+                            <div class="inline-flex items-center justify-center w-14 h-14 rounded-full border-2 border-noir-bloodLight bg-noir-blood/20 mx-auto text-noir-bloodLight">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                </svg>
+                            </div>
+                            <div class="text-xs tracking-widest text-noir-bloodLight font-bold uppercase">紅色警戒｜身份確認</div>
+                            <div class="font-serif text-3xl sm:text-4xl font-black text-noir-bloodLight tracking-widest drop-shadow">
+                                你是 Spy（潛伏者）
+                            </div>
+                            <p class="text-xs sm:text-sm text-noir-parchment/85 tracking-wide">
+                                你不知道真正地點，請於討論期間推斷答案。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btn-next-player" onclick="hideCardAndNext()" class="btn-secondary w-full py-4 rounded-xl font-serif text-base font-bold tracking-widest">
+                    隱藏並交給下一位
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 5. 討論階段與計時器 ==================== -->
+        <section id="screen-discuss" class="hidden animate-fade-in flex flex-col gap-3 pb-6">
+            <!-- 精簡置頂計時列 -->
+            <div class="dossier-panel rounded-xl px-3.5 py-2 flex items-center justify-between sticky top-2 z-20 backdrop-blur-md bg-noir-surface/95">
+                <div class="flex items-center gap-2.5">
+                    <span id="timer-display" class="font-serif text-2xl font-black tracking-wider text-noir-parchment tabular-nums">
+                        05:00
+                    </span>
+                    <button id="btn-timer-toggle" onclick="toggleTimer()" class="btn-secondary px-2.5 py-1 rounded text-xs font-medium">
+                        開始
+                    </button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="openTimeSettingsModal()" class="btn-secondary px-2 py-1 rounded text-xs text-noir-parchmentMuted">
+                        時間
+                    </button>
+                    <button onclick="goToVoteScreen()" class="btn-primary px-3 py-1 rounded text-xs font-bold tracking-wide">
+                        投票
+                    </button>
+                </div>
+            </div>
+
+            <!-- 時間結束提示橫幅 -->
+            <div id="timer-banner" class="hidden rounded-lg bg-noir-blood/25 border border-noir-blood text-center py-2 px-3 text-xs sm:text-sm text-white font-serif tracking-wide"></div>
+
+            <!-- 12 個公開候選地點（主要視覺焦點） -->
+            <div class="flex items-center justify-between px-1 mt-0.5">
+                <h2 class="font-serif text-sm font-bold tracking-widest text-noir-parchment">
+                    公開候選地點（12 個）
+                </h2>
+                <span class="text-[11px] text-noir-parchmentMuted">點擊可標記排除</span>
+            </div>
+
+            <div id="candidate-locations-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <!-- 動態生成 12 張含配圖地點卡 -->
+            </div>
+
+            <!-- 底部操作按鈕 -->
+            <div class="grid grid-cols-2 gap-2.5 mt-2">
+                <button onclick="openSpyGuessModal()" class="btn-secondary py-3.5 rounded-xl font-serif text-xs sm:text-sm font-bold text-noir-bloodLight border-noir-blood/50 hover:border-noir-blood">
+                    Spy 自爆猜地點
+                </button>
+                <button onclick="goToVoteScreen()" class="btn-primary py-3.5 rounded-xl font-serif text-xs sm:text-sm font-bold tracking-wider">
+                    進入投票階段
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 6. 投票畫面 ==================== -->
+        <section id="screen-vote" class="hidden animate-fade-in flex flex-col gap-4 pb-8">
+            <div class="flex items-center justify-between border-b border-noir-border pb-3">
+                <button onclick="backToDiscuss()" class="text-sm text-noir-parchmentMuted hover:text-noir-parchment py-1 px-2">
+                    ← 返回討論
+                </button>
+                <h2 class="font-serif text-lg font-bold tracking-widest text-noir-parchment">公開投票指控</h2>
+                <div class="w-16"></div>
+            </div>
+
+            <div class="dossier-panel rounded-xl p-4 text-center">
+                <p class="text-xs sm:text-sm text-noir-parchment/90 leading-relaxed">
+                    全體商議後，請選出懷疑的 <strong id="vote-required-count" class="text-noir-bloodLight font-serif text-base">1</strong> 名 Spy（潛伏者）
+                </p>
+                <p id="vote-selected-hint" class="text-xs text-noir-parchmentMuted mt-1">已選擇：0 / 1 人</p>
+            </div>
+
+            <div id="vote-players-list" class="grid grid-cols-1 gap-2.5"></div>
+
+            <div class="flex flex-col gap-2.5 mt-2">
+                <button id="btn-confirm-vote" onclick="confirmVoteAndReveal()" class="btn-primary w-full py-4 rounded-xl font-serif text-base font-bold tracking-widest opacity-40 cursor-not-allowed" disabled>
+                    確定指控並揭曉真相
+                </button>
+                <button onclick="openSpyGuessModal()" class="btn-secondary w-full py-3 rounded-xl font-serif text-sm text-noir-bloodLight border-noir-blood/40">
+                    改由 Spy 自爆猜地點
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 7. 結算畫面 ==================== -->
+        <section id="screen-result" class="hidden animate-fade-in flex flex-col gap-4 pb-10">
+            <div id="result-header-card" class="rounded-2xl p-5 text-center border">
+                <p class="font-serif text-[11px] tracking-widest uppercase mb-1.5 opacity-80">CASE CLOSED｜案件結案</p>
+                <h2 id="result-winner-title" class="font-serif text-3xl sm:text-4xl font-black tracking-wider mb-1.5">平民陣營勝利</h2>
+                <p id="result-reason-text" class="text-xs sm:text-sm opacity-90"></p>
+            </div>
+
+            <!-- 真正地點大圖揭曉 -->
+            <div class="dossier-panel rounded-2xl overflow-hidden">
+                <div class="relative w-full h-44 sm:h-48">
+                    <img id="result-true-img" src="" alt="真正地點" class="w-full h-full object-cover">
+                    <div class="loc-img-overlay absolute inset-0"></div>
+                    <div class="absolute inset-0 flex flex-col items-center justify-end p-4 text-center">
+                        <span class="text-[11px] font-serif tracking-widest text-noir-gold mb-1">本局真正地點</span>
+                        <div id="result-true-location" class="font-serif text-2xl sm:text-3xl font-black text-white tracking-wide drop-shadow"></div>
+                        <div id="result-location-meta" class="text-[11px] text-noir-parchment/80 mt-1"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 玩家名單解密 -->
+            <div class="dossier-panel rounded-xl p-4">
+                <h3 class="font-serif text-xs tracking-widest text-noir-parchmentMuted mb-3 border-b border-noir-border pb-2">
+                    機密檔案解密｜全體成員名單
+                </h3>
+                <div id="result-players-list" class="flex flex-col gap-2"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+                <button onclick="playAgainKeepSettings()" class="btn-primary py-4 rounded-xl font-serif text-base font-bold tracking-widest">
+                    再來一局（保留設定）
+                </button>
+                <button onclick="goToScreen('setup')" class="btn-secondary py-4 rounded-xl font-serif text-base font-bold tracking-widest">
+                    返回設定畫面
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- 彈窗：設定討論時間 -->
+    <div id="modal-time" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="dossier-panel rounded-2xl p-5 w-full max-w-sm animate-fade-in">
+            <h3 class="font-serif text-base font-bold tracking-widest text-noir-parchment mb-4 text-center">調整討論時間</h3>
+            <div class="grid grid-cols-4 gap-2 mb-4">
+                <button onclick="setDiscussMinutes(3)" class="btn-secondary py-2.5 rounded-lg text-sm font-bold">3 分</button>
+                <button onclick="setDiscussMinutes(5)" class="btn-secondary py-2.5 rounded-lg text-sm font-bold">5 分</button>
+                <button onclick="setDiscussMinutes(8)" class="btn-secondary py-2.5 rounded-lg text-sm font-bold">8 分</button>
+                <button onclick="setDiscussMinutes(10)" class="btn-secondary py-2.5 rounded-lg text-sm font-bold">10 分</button>
+            </div>
+            <div class="flex items-center gap-2 mb-5">
+                <input id="custom-minutes-input" type="number" min="1" max="60" placeholder="自訂分鐘 (1-60)" class="w-full bg-noir-bg border border-noir-border rounded-lg px-3 py-2 text-sm text-noir-parchment focus:outline-none focus:border-noir-bloodLight">
+                <button onclick="applyCustomMinutes()" class="btn-secondary px-4 py-2 rounded-lg text-sm whitespace-nowrap">套用</button>
+            </div>
+            <button onclick="closeModal('modal-time')" class="btn-primary w-full py-2.5 rounded-xl text-sm font-bold">完成</button>
+        </div>
+    </div>
+
+    <!-- 彈窗：Spy 自爆猜地點 -->
+    <div id="modal-spy-guess" class="hidden fixed inset-0 z-40 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="dossier-panel rounded-2xl p-5 w-full max-w-md max-h-[85vh] flex flex-col animate-fade-in border-noir-blood/70">
+            <div class="text-center mb-3">
+                <h3 class="font-serif text-lg font-bold text-noir-bloodLight tracking-widest">Spy 自爆猜地點</h3>
+                <p class="text-xs text-noir-parchmentMuted mt-1">請選擇你推斷的真正地點（一經選擇立即結算）：</p>
+            </div>
+            <div id="spy-guess-grid" class="grid grid-cols-2 gap-2 overflow-y-auto no-scrollbar pr-1 mb-4"></div>
+            <button onclick="closeModal('modal-spy-guess')" class="btn-secondary w-full py-2.5 rounded-xl text-sm">取消</button>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           一、離線 SVG 暗黑主題備援圖生成器
+           確保在無網絡、離線或圖片載入失敗時，每張地點卡仍有高質感暗黑機密封面
+           ===================================================================== */
+        const CATEGORY_THEME_COLOR = {
+            '醫療與救援': ['#1a252a', '#8b0000', '✚'],
+            '司法與執法': ['#1f1c1b', '#7a1c1c', '⚖'],
+            '交通樞紐':   ['#171e26', '#5e4934', '✈'],
+            '教育與文化': ['#1e1c17', '#6e5c3e', '◈'],
+            '商業與款待': ['#241c18', '#8c6d3f', '◆'],
+            '娛樂與休閒': ['#211524', '#8b1e3f', '★'],
+            '軍事與科研': ['#141d1c', '#3e665f', '◎'],
+            '自然與戶外': ['#151f18', '#446348', '▲'],
+            '經典電影':   ['#1d181a', '#8b0000', '✦'],
+            '奇幻魔法':   ['#1a1524', '#6d4c8a', '✧'],
+            '科幻驚悚':   ['#111a20', '#2b5f75', '⬡'],
+            '熱血冒險':   ['#241812', '#9e472a', '⚔']
+        };
+
+        function makeFallbackSvg(loc) {
+            const theme = CATEGORY_THEME_COLOR[loc.category] || ['#18181f', '#8b0000', '密'];
+            const [bg1, accent, symbol] = theme;
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+                <defs>
+                    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${bg1}"/>
+                        <stop offset="100%" stop-color="#09090b"/>
+                    </linearGradient>
+                </defs>
+                <rect width="600" height="360" fill="url(#g)"/>
+                <circle cx="480" cy="70" r="140" fill="${accent}" fill-opacity="0.16"/>
+                <circle cx="110" cy="290" r="110" fill="${accent}" fill-opacity="0.09"/>
+                <text x="50%" y="44%" text-anchor="middle" fill="${accent}" fill-opacity="0.45" font-size="86" font-family="serif">${symbol}</text>
+                <line x1="60" y1="240" x2="540" y2="240" stroke="${accent}" stroke-opacity="0.3" stroke-width="1"/>
+                <text x="50%" y="285" text-anchor="middle" fill="#dbd4c6" fill-opacity="0.22" font-size="16" letter-spacing="6" font-family="serif">CONFIDENTIAL</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        function getLocationImageUrl(loc) {
+            if (loc.img) return loc.img;
+            return makeFallbackSvg(loc);
+        }
+
+        /* =====================================================================
+           二、50 個完整地點資料庫（30 個正常場景 ＋ 20 個特殊虛構場景）
+           ===================================================================== */
+        const NORMAL_LOCATIONS = [
+            {
+                id: 'n_er', name: '醫院急症室', category: '醫療與救援', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_clinic', 'n_dentist'], similarMid: ['n_police', 'n_fire'], sameTypeDiff: ['n_lab', 'n_gym'],
+                roles: ['急症室醫生', '分流護士', '救護員', '受傷病人', '心急家屬', '醫院保安', '清潔工', '實習醫學生', '藥劑師', '行政人員']
+            },
+            {
+                id: 'n_clinic', name: '私人豪華診所', category: '醫療與救援', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_er', 'n_dentist'], similarMid: ['n_salon', 'n_hotel'], sameTypeDiff: ['n_lab', 'n_restaurant'],
+                roles: ['主診名醫', '診所護士', '前台接待員', 'VIP 病人', '陪同助理', '財務經理', '清潔阿姨', '藥商代表', '保險經紀', '營養師']
+            },
+            {
+                id: 'n_dentist', name: '牙科治療室', category: '醫療與救援', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_clinic', 'n_er'], similarMid: ['n_salon', 'n_lab'], sameTypeDiff: ['n_office', 'n_cinema'],
+                roles: ['牙科醫生', '牙科助護', '驚睇牙嘅病人', '陪同家長', '前台接待', '齒模技師', '實習牙醫', '清潔工', '診所主管']
+            },
+            {
+                id: 'n_prison', name: '重刑監獄', category: '司法與執法', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_police', 'n_court'], similarMid: ['n_bank', 'n_sub'], sameTypeDiff: ['n_school', 'n_garage'],
+                roles: ['懲教署職員', '重刑犯', '輕罪犯人', '監獄長', '探監家屬', '辯護律師', '監獄醫生', '飯堂廚師', '心理輔導員', '維修技工']
+            },
+            {
+                id: 'n_police', name: '警署拘留室', category: '司法與執法', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1590856029826-c7a73142bbf1?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_prison', 'n_court'], similarMid: ['n_fire', 'n_bank'], sameTypeDiff: ['n_airport', 'n_office'],
+                roles: ['值班警長', '軍裝警員', '便衣探員', '被拘留疑犯', '當值律師', '保釋親友', '翻譯員', '文職人員', '巡邏警員']
+            },
+            {
+                id: 'n_court', name: '法庭審訊室', category: '司法與執法', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_police', 'n_prison'], similarMid: ['n_uni', 'n_church'], sameTypeDiff: ['n_bank', 'n_library'],
+                roles: ['法官', '檢控官', '辯護大律師', '被告人', '關鍵證人', '陪審員', '法庭書記', '庭警', '旁聽記者', '翻譯員']
+            },
+            {
+                id: 'n_bank', name: '銀行金庫', category: '司法與執法', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1565514020179-026b92b84bb6?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_prison', 'n_police'], similarMid: ['n_casino', 'n_nasa'], sameTypeDiff: ['n_sub', 'n_office'],
+                roles: ['銀行行長', '金庫管理員', '運鈔車保安', '審計師', '貴賓客戶', '防盜工程師', '副經理', '內部監察員', '警衛隊長']
+            },
+            {
+                id: 'n_fire', name: '消防局', category: '醫療與救援', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1599059813005-11265ba4b4ce?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_er', 'n_police'], similarMid: ['n_garage', 'n_gym'], sameTypeDiff: ['n_airport', 'n_camp'],
+                roles: ['消防隊長', '消防員', '救護隊員', '通訊控制員', '新紮師兄', '裝備維修技師', '見習生', '參觀小學生', '駐局教官']
+            },
+            {
+                id: 'n_airport', name: '機場候機室', category: '交通樞紐', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_subway', 'n_cruise'], similarMid: ['n_hotel', 'n_mall'], sameTypeDiff: ['n_nasa', 'n_sub'],
+                roles: ['機場保安', '地勤人員', '機師', '空中服務員', '趕機旅客', '免稅店店員', '海關人員', '行李搬運工', '旅遊領隊', '清潔工']
+            },
+            {
+                id: 'n_subway', name: '地鐵站月台', category: '交通樞紐', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_airport', 'n_cruise'], similarMid: ['n_mall', 'n_supermarket'], sameTypeDiff: ['n_sub', 'n_cinema'],
+                roles: ['站長', '列車車長', '月台助理', '趕車打工仔', '拖喼遊客', '便利店店員', '清潔人員', '訊號維修員', '學生']
+            },
+            {
+                id: 'n_cruise', name: '豪華郵輪', category: '交通樞紐', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_airport', 'n_hotel'], similarMid: ['n_casino', 'n_restaurant'], sameTypeDiff: ['n_sub', 'n_aquarium'],
+                roles: ['船長', '大副', '救生員', '甲板侍應', '富豪乘客', '一家大細旅客', '駐船樂手', '攝影師', '船員', '輪機長']
+            },
+            {
+                id: 'n_school', name: '中學課室', category: '教育與文化', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_uni', 'n_library'], similarMid: ['n_office', 'n_gym'], sameTypeDiff: ['n_prison', 'n_tv'],
+                roles: ['班主任', '科任老師', '班長', '學霸', '遲到學生', '轉校生', '訓導主任', '風紀', '代課老師', '駐校社工']
+            },
+            {
+                id: 'n_uni', name: '大學演講廳', category: '教育與文化', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_school', 'n_cinema'], similarMid: ['n_library', 'n_court'], sameTypeDiff: ['n_lab', 'n_museum'],
+                roles: ['大學教授', '助教', '本科生', '研究生', '走堂學生', '旁聽生', '影音技術員', '保安員', '客席講師']
+            },
+            {
+                id: 'n_library', name: '公共圖書館', category: '教育與文化', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_museum', 'n_art'], similarMid: ['n_school', 'n_uni'], sameTypeDiff: ['n_church', 'n_office'],
+                roles: ['圖書館館長', '圖書管理員', '溫書學生', '退休伯伯', '帶細路家長', '研究學者', '執書義工', '保安員', '清潔工']
+            },
+            {
+                id: 'n_art', name: '現代美術館', category: '教育與文化', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1536924940846-227afb31e2a5?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_museum', 'n_library'], similarMid: ['n_hotel', 'n_tv'], sameTypeDiff: ['n_aquarium', 'n_botanical'],
+                roles: ['策展人', '當代藝術家', '導賞員', '畫廊保安', '藝評家', '文青觀眾', '攝影師', '收藏家', '修復師']
+            },
+            {
+                id: 'n_museum', name: '歷史博物館', category: '教育與文化', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1565060169194-19fabf63012c?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_art', 'n_library'], similarMid: ['n_aquarium', 'n_church'], sameTypeDiff: ['n_school', 'n_botanical'],
+                roles: ['博物館館長', '文物修復員', '導賞員', '保安隊長', '歷史教授', '參觀學生', '遊客', '紀念品店員', '攝影師']
+            },
+            {
+                id: 'n_hotel', name: '五星級酒店大堂', category: '商業與款待', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_restaurant', 'n_casino'], similarMid: ['n_cruise', 'n_mall'], sameTypeDiff: ['n_clinic', 'n_salon'],
+                roles: ['大堂經理', '前台接待員', '行李生', '商務住客', '蜜月夫婦', '門僮', '禮賓司', '清潔員', '酒店保安', '婚禮策劃']
+            },
+            {
+                id: 'n_restaurant', name: '高級西餐廳', category: '商業與款待', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_hotel', 'n_casino'], similarMid: ['n_cruise', 'n_mall'], sameTypeDiff: ['n_supermarket', 'n_cinema'],
+                roles: ['行政總廚', '侍酒師', '領班', '侍應生', '情侶食客', '美食評論家', '壽星客人', '洗碗工', '鋼琴樂手']
+            },
+            {
+                id: 'n_supermarket', name: '大型超級市場', category: '商業與款待', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_mall', 'n_restaurant'], similarMid: ['n_subway', 'n_gym'], sameTypeDiff: ['n_garage', 'n_office'],
+                roles: ['超市店長', '收銀員', '補貨員', '熟食部師傅', '師奶買餸客', '保安員', '推銷員', '外賣速遞員', '清潔阿姨']
+            },
+            {
+                id: 'n_mall', name: '大型百貨公司', category: '商業與款待', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_supermarket', 'n_hotel'], similarMid: ['n_airport', 'n_cinema'], sameTypeDiff: ['n_salon', 'n_casino'],
+                roles: ['商場經理', '專櫃小姐', '保安員', '逛街情侶', '試衫顧客', '化妝品顧問', '客服中心職員', '清潔工', '活動司儀']
+            },
+            {
+                id: 'n_salon', name: '高級美容院', category: '商業與款待', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_clinic', 'n_gym'], similarMid: ['n_hotel', 'n_mall'], sameTypeDiff: ['n_dentist', 'n_restaurant'],
+                roles: ['首席髮型師', '美容顧問', '按摩師', '接待員', 'VIP 闊太', '陪客男友', '學徒洗頭仔', '推銷經理', '清潔員']
+            },
+            {
+                id: 'n_office', name: 'TV 電視台錄影廠', category: '娛樂與休閒', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_cinema', 'n_art'], similarMid: ['n_nasa', 'n_uni'], sameTypeDiff: ['n_school', 'n_casino'],
+                roles: ['金牌監製', '節目主持', '攝影師', '燈光師', '收音師', '化妝師', '場務助理', '現場觀眾', '受訪嘉賓', '導演']
+            },
+            {
+                id: 'n_casino', name: '大型賭場', category: '娛樂與休閒', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1596838132731-3301c3fd4317?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_hotel', 'n_cinema'], similarMid: ['n_cruise', 'n_bank'], sameTypeDiff: ['n_restaurant', 'n_theme_park'],
+                roles: ['荷官', '賭場經理', '豪客', '普通賭徒', '監場保安', '飲品侍應', '兌換處職員', '出千疑犯', '清潔工']
+            },
+            {
+                id: 'n_cinema', name: '電影院影廳', category: '娛樂與休閒', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_office', 'n_uni'], similarMid: ['n_mall', 'n_casino'], sameTypeDiff: ['n_theme_park', 'n_school'],
+                roles: ['放映員', '帶位職員', '小食部員工', '情侶觀眾', '鐵桿影迷', '湊仔家長', '戲院經理', '清潔阿姨', '訓著嘅觀眾']
+            },
+            {
+                id: 'n_theme_park', name: '大型遊樂場', category: '娛樂與休閒', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1513889961551-628c1e5e2ee9?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_aquarium', 'n_botanical'], similarMid: ['n_camp', 'n_mall'], sameTypeDiff: ['n_casino', 'n_ski'],
+                roles: ['機動遊戲操作員', '公仔扮裝員', '排隊遊客', '小丑', '紀念品店員', '攝影師', '救護員', '一家大細', '園內清潔工']
+            },
+            {
+                id: 'n_gym', name: '大型健身室', category: '娛樂與休閒', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_salon', 'n_ski'], similarMid: ['n_fire', 'n_er'], sameTypeDiff: ['n_supermarket', 'n_camp'],
+                roles: ['私人教練', '瑜伽導師', '大隻操肌男', '跑步機新手', '前台接待', '健身室經理', '保潔人員', '拳擊教練', '會籍銷售員']
+            },
+            {
+                id: 'n_nasa', name: '太空總署控制室', category: '軍事與科研', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_sub', 'n_lab'], similarMid: ['n_office', 'n_airport'], sameTypeDiff: ['n_bank', 'n_garage'],
+                roles: ['任務指揮官', '飛行控制員', '通訊工程師', '數據分析師', '太空人顧問', '總署主管', '氣象專家', '系統技師', '保安人員']
+            },
+            {
+                id: 'n_sub', name: '潛水艇控制室', category: '軍事與科研', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_nasa', 'n_lab'], similarMid: ['n_cruise', 'n_prison'], sameTypeDiff: ['n_bank', 'n_aquarium'],
+                roles: ['艦長', '聲納操作員', '舵手', '輪機兵', '魚雷兵', '軍醫', '通訊官', '潛艇廚師', '副艦長']
+            },
+            {
+                id: 'n_lab', name: '生化研究實驗室', category: '軍事與科研', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_nasa', 'n_er'], similarMid: ['n_clinic', 'n_dentist'], sameTypeDiff: ['n_sub', 'n_botanical'],
+                roles: ['首席研究員', '實驗室助理', '化驗師', '博士生', '生物安全官', '儀器維護員', '贊助代表', '動物管理員', '實習生']
+            },
+            {
+                id: 'n_garage', name: '汽車維修廠', category: '軍事與科研', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_fire', 'n_sub'], similarMid: ['n_supermarket', 'n_prison'], sameTypeDiff: ['n_ski', 'n_camp'],
+                roles: ['車房老師傅', '學徒技工', '車主顧客', '零件採購員', '洗車工', '車房老闆', '保險公證行', '拖車司機', '驗車官']
+            },
+            {
+                id: 'n_camp', name: '山野露營地', category: '自然與戶外', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_botanical', 'n_ski'], similarMid: ['n_theme_park', 'n_fire'], sameTypeDiff: ['n_aquarium', 'n_church'],
+                roles: ['露營領隊', '營地管理員', '行山客', '新手營友', '攝影師', '童軍團長', '野外廚師', '救護義工', '觀星愛好者']
+            },
+            {
+                id: 'n_botanical', name: '熱帶植物園', category: '自然與戶外', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_camp', 'n_aquarium'], similarMid: ['n_museum', 'n_art'], sameTypeDiff: ['n_theme_park', 'n_ski'],
+                roles: ['植物學家', '園丁', '導賞員', '畫家', '攝影發燒友', '晨運阿伯', '小學生', '園藝研究員', '保安員']
+            },
+            {
+                id: 'n_ski', name: '雪山滑雪場', category: '自然與戶外', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_camp', 'n_theme_park'], similarMid: ['n_gym', 'n_hotel'], sameTypeDiff: ['n_aquarium', 'n_botanical'],
+                roles: ['滑雪教練', '雪場巡邏員', '纜車操作員', '跌倒嘅新手', '單板高手', '裝備租借員', '駐場救護', '遊客', '咖啡廳店員']
+            },
+            {
+                id: 'n_aquarium', name: '大型水族館', category: '自然與戶外', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_botanical', 'n_theme_park'], similarMid: ['n_museum', 'n_art'], sameTypeDiff: ['n_cruise', 'n_sub'],
+                roles: ['海洋生物學家', '水下潛水員', '海豚訓練師', '導賞員', '情侶遊客', '攝影師', '親子旅客', '紀念品店員', '清潔人員']
+            },
+            {
+                id: 'n_church', name: '古老大教堂', category: '教育與文化', type: 'normal',
+                img: 'https://images.unsplash.com/photo-1548625149-fc4a29cf7092?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['n_library', 'n_museum'], similarMid: ['n_court', 'n_art'], sameTypeDiff: ['n_hotel', 'n_school'],
+                roles: ['神父', '修女', '唱詩班成員', '管風琴師', '祈禱信徒', '婚禮新郎新娘', '觀光遊客', '教堂守門人', '義工']
+            }
+        ];
+
+        // 確保 NORMAL_LOCATIONS 剛好 30 個（從上面 35 個中精選最具代表性的 30 個）
+        const NORMAL_30 = NORMAL_LOCATIONS.slice(0, 30);
+
+        const SPECIAL_LOCATIONS = [
+            {
+                id: 's_titanic', name: '《鐵達尼號》郵輪', category: '經典電影', type: 'special',
+                img: 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_merry', 's_infinity_train'], similarMid: ['s_bathhouse', 's_sea_train'], sameTypeDiff: ['s_deathstar', 's_interstellar'],
+                roles: ['Jack（畫家、三等艙）', 'Rose（頭等艙乘客）', 'Cal（富商未婚夫）', '船長 Smith', '大副', '甲板樂手', '輪機房船員', '救生艇水手', '貴族富太', '頭等艙侍應']
+            },
+            {
+                id: 's_hogwarts', name: '霍格華茲城堡', category: '奇幻魔法', type: 'special',
+                img: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_azkaban', 's_winterfell'], similarMid: ['s_bathhouse', 's_mordor'], sameTypeDiff: ['s_konoha', 's_pandora'],
+                roles: ['Harry（學生）', 'Hermione（學生）', 'Ron（學生）', 'Dumbledore（校長）', 'Snape（教授）', 'McGonagall（副校長）', 'Hagrid（守門人）', 'Malfoy（學生）', '城堡幽靈', '圖書館員']
+            },
+            {
+                id: 's_azkaban', name: '阿茲卡班監獄', category: '奇幻魔法', type: 'special',
+                img: 'https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_hogwarts', 's_squid'], similarMid: ['s_raccoon', 's_batcave'], sameTypeDiff: ['s_mordor', 's_matrix'],
+                roles: ['催狂魔守衛', '重刑巫師囚犯', 'Sirius（逃犯）', '魔法部巡查員', '魔法部長', '獄醫', '探監家屬', '黑魔法追隨者', '押送傲羅']
+            },
+            {
+                id: 's_deathstar', name: '《星際大戰》死星', category: '科幻驚悚', type: 'special',
+                img: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_interstellar', 's_avengers'], similarMid: ['s_matrix', 's_raccoon'], sameTypeDiff: ['s_batcave', 's_jurassic'],
+                roles: ['黑武士 Vader', '帝國軍官', '風暴兵', '維修機械人', '被囚反抗軍', '潛入間諜', '炮塔操作員', '艦橋指揮官', '帝國技師']
+            },
+            {
+                id: 's_jurassic', name: '侏羅紀公園', category: '經典電影', type: 'special',
+                img: 'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_pandora', 's_raccoon'], similarMid: ['s_wall_maria', 's_squid'], sameTypeDiff: ['s_titanic', 's_batcave'],
+                roles: ['古生物學家', '園區創辦人', '基因工程師', '導覽車司機', '遊客細路', '安保隊長', '電腦黑客', '獸醫', '直昇機機師']
+            },
+            {
+                id: 's_batcave', name: '蝙蝠俠蝙蝠洞', category: '經典電影', type: 'special',
+                img: 'https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_avengers', 's_matrix'], similarMid: ['s_azkaban', 's_deathstar'], sameTypeDiff: ['s_raccoon', 's_interstellar'],
+                roles: ['蝙蝠俠', '管家 Alfred', '羅賓', '蝙蝠女', '高登局長', '武器研發師', '潛入嘅小丑', '貓女', '受訪記者']
+            },
+            {
+                id: 's_bathhouse', name: '《神隱少女》油屋', category: '奇幻魔法', type: 'special',
+                img: 'https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_sea_train', 's_konoha'], similarMid: ['s_hogwarts', 's_infinity_train'], sameTypeDiff: ['s_pandora', 's_mordor'],
+                roles: ['千尋', '白龍', '湯婆婆', '無面男', '鍋爐爺爺', '小玲', '青蛙侍應', '河神客人', '煤炭屎鬼']
+            },
+            {
+                id: 's_sea_train', name: '《千與千尋》海上火車', category: '奇幻魔法', type: 'special',
+                img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_infinity_train', 's_bathhouse'], similarMid: ['s_titanic', 's_merry'], sameTypeDiff: ['s_konoha', 's_winterfell'],
+                roles: ['千尋', '無面男', '寶寶老鼠', '蒼蠅鳥', '剪票員', '黑影乘客', '車長', '沉思旅客', '小精靈']
+            },
+            {
+                id: 's_wall_maria', name: '瑪利亞之牆（進擊的巨人）', category: '熱血冒險', type: 'special',
+                img: 'https://images.unsplash.com/photo-1518709766631-a6a7f45921c3?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_winterfell', 's_mordor'], similarMid: ['s_konoha', 's_raccoon'], sameTypeDiff: ['s_squid', 's_jurassic'],
+                roles: ['調查兵團士兵', '駐紮兵團守衛', '憲兵團團員', '艾倫類型新兵', '避難平民', '城牆工兵', '前線指揮官', '補給班', '戰地醫生']
+            },
+            {
+                id: 's_infinity_train', name: '《鬼滅之刃》無限列車', category: '熱血冒險', type: 'special',
+                img: 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_sea_train', 's_titanic'], similarMid: ['s_bathhouse', 's_konoha'], sameTypeDiff: ['s_merry', 's_wall_maria'],
+                roles: ['炎柱煉獄杏壽郎', '炭治郎', '彌豆子', '善逸', '伊之助', '列車長', '剪票員', '睡著乘客', '潛伏的鬼']
+            },
+            {
+                id: 's_merry', name: '《海賊王》千陽號', category: '熱血冒險', type: 'special',
+                img: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_titanic', 's_sea_train'], similarMid: ['s_pandora', 's_konoha'], sameTypeDiff: ['s_wall_maria', 's_mordor'],
+                roles: ['路飛（船長）', '索隆（劍士）', '娜美（航海士）', '山治（廚師）', '烏索普（狙擊手）', '喬巴（船醫）', '羅賓（學者）', '弗蘭奇（船匠）', '布魯克（樂手）']
+            },
+            {
+                id: 's_matrix', name: '《黑客帝國》母體城市', category: '科幻驚悚', type: 'special',
+                img: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_interstellar', 's_deathstar'], similarMid: ['s_raccoon', 's_batcave'], sameTypeDiff: ['s_avengers', 's_squid'],
+                roles: ['救世主 Neo', '領航員 Morpheus', 'Trinity', 'Agent Smith（特工）', '先知 Oracle', '匙鎖匠', '被插線普通人', '反抗軍黑客', '背叛者']
+            },
+            {
+                id: 's_mordor', name: '《魔戒》摩多火山', category: '奇幻魔法', type: 'special',
+                img: 'https://images.unsplash.com/photo-1462332420958-a05d1e002413?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_winterfell', 's_wall_maria'], similarMid: ['s_hogwarts', 's_azkaban'], sameTypeDiff: ['s_pandora', 's_jurassic'],
+                roles: ['哈比人 Frodo', '忠僕 Sam', '咕嚕', '半獸人隊長', '戒靈騎士', '甘道夫', '遊俠亞拉岡', '弓箭手精靈', '火眼守衛']
+            },
+            {
+                id: 's_avengers', name: '復仇者聯盟總部', category: '科幻驚悚', type: 'special',
+                img: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_batcave', 's_deathstar'], similarMid: ['s_interstellar', 's_matrix'], sameTypeDiff: ['s_squid', 's_raccoon'],
+                roles: ['鋼鐵人', '美國隊長', '雷神索爾', '黑寡婦', '綠巨人博士', '神盾局長', '鷹眼', '基地 AI 工程師', '實習特工']
+            },
+            {
+                id: 's_raccoon', name: '《生化危機》浣熊市', category: '科幻驚悚', type: 'special',
+                img: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_squid', 's_matrix'], similarMid: ['s_jurassic', 's_azkaban'], sameTypeDiff: ['s_deathstar', 's_wall_maria'],
+                roles: ['特種部隊隊長', '保護傘研究員', '新紮警員', '倖存市民', '病毒醫生', '新聞記者', '重裝僱傭兵', '藥劑師', '檢疫員']
+            },
+            {
+                id: 's_squid', name: '《魷魚遊戲》宿舍與賽場', category: '經典電影', type: 'special',
+                img: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_raccoon', 's_azkaban'], similarMid: ['s_jurassic', 's_titanic'], sameTypeDiff: ['s_batcave', 's_avengers'],
+                roles: ['負債參賽者', '老人玩家', '圓形面具工人', '三角形槍手', '正方形管理者', '遊戲負責人', '臥底警察', 'VIP 觀戰富豪', '醫護兵']
+            },
+            {
+                id: 's_winterfell', name: '《權力遊戲》臨冬城', category: '奇幻魔法', type: 'special',
+                img: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_mordor', 's_wall_maria'], similarMid: ['s_hogwarts', 's_konoha'], sameTypeDiff: ['s_titanic', 's_sea_train'],
+                roles: ['北境之王', '城堡夫人', '守夜人', '騎士護衛', '學士醫生', '鐵匠', '貴族小姐', '偵察斥候', '城中廚師']
+            },
+            {
+                id: 's_pandora', name: '《阿凡達》潘朵拉森林', category: '科幻驚悚', type: 'special',
+                img: 'https://images.unsplash.com/photo-1518495973542-4542c06a5843?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_jurassic', 's_interstellar'], similarMid: ['s_merry', 's_bathhouse'], sameTypeDiff: ['s_mordor', 's_konoha'],
+                roles: ['納美族戰士', '部落祭司', '人類科學家', '阿凡達駕駛員', '礦業傭兵隊長', '直昇機飛行員', '生態研究員', '部落首領', '翻譯官']
+            },
+            {
+                id: 's_konoha', name: '《火影忍者》木葉忍者村', category: '熱血冒險', type: 'special',
+                img: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_bathhouse', 's_wall_maria'], similarMid: ['s_merry', 's_infinity_train'], sameTypeDiff: ['s_hogwarts', 's_winterfell'],
+                roles: ['火影', '上忍老師', '下忍學徒', '暗部成員', '一樂拉麵老闆', '醫療忍者', '中忍考試主考官', '村門守衛', '情報忍者']
+            },
+            {
+                id: 's_interstellar', name: '《星際穿越》太空站', category: '科幻驚悚', type: 'special',
+                img: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=640&q=70',
+                similarHigh: ['s_deathstar', 's_matrix'], similarMid: ['s_avengers', 's_pandora'], sameTypeDiff: ['s_batcave', 's_raccoon'],
+                roles: ['首席飛行員', '理論物理學家', '機器人 TARS', '太空站指揮官', '植物專家', '工程維修師', '通訊官', '隨船醫生', '數據紀錄員']
+            }
+        ];
+
+        const ALL_50_LOCATIONS = [...NORMAL_30, ...SPECIAL_LOCATIONS];
+
+        /* =====================================================================
+           三、遊戲狀態與 localStorage
+           ===================================================================== */
+        const STORAGE_KEY = 'spyfall_hk_noir_50locs_v2';
+
+        const state = {
+            mode: 'mixed',          // 'normal' | 'special' | 'mixed'
+            playerCount: 5,
+            spyCount: 1,
+            playerNames: ['玩家 1', '玩家 2', '玩家 3', '玩家 4', '玩家 5'],
+            discussMinutes: 5,
+
+            trueLocation: null,
+            candidateLocations: [], // 固定 12 個
+            assignments: [],
+            eliminatedIds: new Set(),
+
+            revealIndex: 0,
+            selectedVoteIndices: new Set(),
+
+            timerSecondsLeft: 300,
+            timerRunning: false,
+            timerInterval: null
+        };
+
+        window.onload = function() {
+            loadSettings();
+            renderSetupUI();
+        };
+
+        function loadSettings() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (['normal', 'special', 'mixed'].includes(saved.mode)) state.mode = saved.mode;
+                if (saved.playerCount >= 3 && saved.playerCount <= 12) state.playerCount = saved.playerCount;
+                if (saved.spyCount >= 1 && saved.spyCount <= 3) state.spyCount = saved.spyCount;
+                if (Array.isArray(saved.playerNames)) state.playerNames = saved.playerNames;
+                if (saved.discussMinutes >= 1 && saved.discussMinutes <= 60) state.discussMinutes = saved.discussMinutes;
+                enforceSpyLimit();
+                syncPlayerNamesLength();
+            } catch (e) { console.warn('讀取設定失敗', e); }
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    mode: state.mode,
+                    playerCount: state.playerCount,
+                    spyCount: state.spyCount,
+                    playerNames: state.playerNames,
+                    discussMinutes: state.discussMinutes
+                }));
+            } catch (e) { console.warn('儲存設定失敗', e); }
+        }
+
+        function getMaxSpies(count) {
+            return Math.max(1, Math.min(3, Math.floor((count - 1) / 2)));
+        }
+
+        function enforceSpyLimit() {
+            const max = getMaxSpies(state.playerCount);
+            if (state.spyCount > max) state.spyCount = max;
+            if (state.spyCount < 1) state.spyCount = 1;
+        }
+
+        function syncPlayerNamesLength() {
+            while (state.playerNames.length < state.playerCount) {
+                state.playerNames.push(`玩家 ${state.playerNames.length + 1}`);
+            }
+        }
+
+        /* =====================================================================
+           四、畫面切換與通知
+           ===================================================================== */
+        function goToScreen(screenId) {
+            ['home', 'atlas', 'setup', 'reveal', 'discuss', 'vote', 'result'].forEach(id => {
+                document.getElementById(`screen-${id}`).classList.toggle('hidden', id !== screenId);
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showToast(msg, isError = false) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `px-4 py-2.5 rounded-xl text-xs sm:text-sm font-serif text-center shadow-lg border animate-fade-in ${
+                isError ? 'bg-noir-blood/95 border-noir-bloodLight text-white' : 'bg-noir-surface/95 border-noir-border text-noir-parchment'
+            }`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s';
+                setTimeout(() => el.remove(), 300);
+            }, 2500);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        /* =====================================================================
+           五、地點圖鑑（核對 30+20 = 50 個地點）
+           ===================================================================== */
+        function openAtlasScreen() {
+            filterAtlas('all');
+            goToScreen('atlas');
+        }
+
+        function filterAtlas(type) {
+            ['all', 'normal', 'special'].forEach(t => {
+                const btn = document.getElementById(`atlas-tab-${t}`);
+                btn.className = t === type
+                    ? 'py-2 rounded-lg text-xs font-serif font-bold border border-noir-bloodLight bg-noir-blood/25 text-white transition-all'
+                    : 'py-2 rounded-lg text-xs font-serif font-bold border border-noir-border bg-noir-card text-noir-parchmentMuted transition-all';
+            });
+
+            const list = type === 'all' ? ALL_50_LOCATIONS : (type === 'normal' ? NORMAL_30 : SPECIAL_LOCATIONS);
+            document.getElementById('atlas-count-badge').textContent = list.length;
+            const grid = document.getElementById('atlas-grid');
+            grid.innerHTML = '';
+
+            list.forEach(loc => {
+                const card = document.createElement('div');
+                card.className = 'dossier-panel rounded-xl overflow-hidden flex flex-col';
+                const fallback = makeFallbackSvg(loc);
+                card.innerHTML = `
+                    <div class="relative w-full h-24 bg-noir-bg">
+                        <img src="${getLocationImageUrl(loc)}" onerror="this.onerror=null;this.src='${fallback}';" alt="${loc.name}" class="w-full h-full object-cover" loading="lazy">
+                        <div class="loc-img-overlay absolute inset-0"></div>
+                        <span class="absolute top-1.5 left-1.5 text-[9px] px-1.5 py-0.5 rounded bg-black/70 border border-white/10 text-noir-parchment/90">
+                            ${loc.type === 'normal' ? '正常' : '特殊'}
+                        </span>
+                    </div>
+                    <div class="p-2.5">
+                        <div class="font-serif text-xs sm:text-sm font-bold text-noir-parchment leading-snug">${loc.name}</div>
+                        <div class="text-[10px] text-noir-parchmentMuted mt-0.5">${loc.category}</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        /* =====================================================================
+           六、設定畫面邏輯
+           ===================================================================== */
+        function selectMode(mode) {
+            state.mode = mode;
+            saveSettings();
+            renderSetupUI();
+        }
+
+        function changePlayerCount(delta) {
+            const next = state.playerCount + delta;
+            if (next < 3 || next > 12) return;
+            state.playerCount = next;
+            enforceSpyLimit();
+            syncPlayerNamesLength();
+            saveSettings();
+            renderSetupUI();
+        }
+
+        function changeSpyCount(delta) {
+            const next = state.spyCount + delta;
+            if (next < 1 || next > getMaxSpies(state.playerCount)) return;
+            state.spyCount = next;
+            saveSettings();
+            renderSetupUI();
+        }
+
+        function setSetupDiscussMinutes(mins) {
+            state.discussMinutes = mins;
+            saveSettings();
+            renderSetupUI();
+        }
+
+        function renderSetupUI() {
+            ['normal', 'special', 'mixed'].forEach(m => {
+                const el = document.getElementById(`mode-${m}`);
+                el.className = state.mode === m
+                    ? 'p-2.5 rounded-lg border text-center transition-all border-noir-bloodLight bg-noir-blood/25 text-white shadow-[0_0_12px_rgba(139,0,0,0.28)]'
+                    : 'p-2.5 rounded-lg border text-center transition-all border-noir-border bg-noir-bg/60 text-noir-parchmentMuted';
+            });
+
+            [3, 5, 8, 10].forEach(m => {
+                const el = document.getElementById(`setup-min-${m}`);
+                el.className = state.discussMinutes === m
+                    ? 'py-1.5 rounded-lg text-xs font-serif font-bold border border-noir-bloodLight bg-noir-blood/25 text-white'
+                    : 'py-1.5 rounded-lg text-xs font-serif font-bold border border-noir-border bg-noir-bg/60 text-noir-parchmentMuted';
+            });
+
+            document.getElementById('display-player-count').textContent = state.playerCount;
+            document.getElementById('display-spy-count').textContent = state.spyCount;
+            document.getElementById('spy-limit-hint').textContent = `目前最多 ${getMaxSpies(state.playerCount)} 名`;
+
+            const container = document.getElementById('player-names-container');
+            container.innerHTML = '';
+            for (let i = 0; i < state.playerCount; i++) {
+                const wrap = document.createElement('div');
+                wrap.className = 'flex items-center gap-2 bg-noir-bg/85 border border-noir-border rounded-lg px-3 py-2 focus-within:border-noir-bloodLight';
+                const num = document.createElement('span');
+                num.className = 'text-[11px] font-serif text-noir-parchmentMuted w-5 shrink-0';
+                num.textContent = `${i + 1}.`;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = 14;
+                input.value = state.playerNames[i] || `玩家 ${i + 1}`;
+                input.placeholder = `玩家 ${i + 1}`;
+                input.className = 'w-full bg-transparent text-sm text-noir-parchment focus:outline-none';
+                input.addEventListener('input', e => {
+                    state.playerNames[i] = e.target.value;
+                    saveSettings();
+                });
+                wrap.appendChild(num);
+                wrap.appendChild(input);
+                container.appendChild(wrap);
+            }
+        }
+
+        /* =====================================================================
+           七、嚴格 12 候選地點演算法與角色分配
+           1 真正地點 + 2 高度相似 + 2 部分相似 + 2 同類差異 + 5 遠距干擾 = 12
+           ===================================================================== */
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function generate12Candidates(pool, trueLoc) {
+            const byId = {};
+            pool.forEach(loc => byId[loc.id] = loc);
+
+            const picked = [trueLoc];
+            const usedIds = new Set([trueLoc.id]);
+
+            const pickFromIds = (ids, maxCount) => {
+                const list = shuffle((ids || []).filter(id => byId[id] && !usedIds.has(id)));
+                let added = 0;
+                for (const id of list) {
+                    if (added >= maxCount) break;
+                    picked.push(byId[id]);
+                    usedIds.add(id);
+                    added++;
+                }
+            };
+
+            pickFromIds(trueLoc.similarHigh, 2);
+            pickFromIds(trueLoc.similarMid, 2);
+            pickFromIds(trueLoc.sameTypeDiff, 2);
+
+            // 遠距干擾（優先跨類別）
+            const distant = shuffle(pool.filter(loc => !usedIds.has(loc.id) && loc.category !== trueLoc.category));
+            for (const loc of distant) {
+                if (picked.length >= 12) break;
+                picked.push(loc);
+                usedIds.add(loc.id);
+            }
+
+            if (picked.length < 12) {
+                const fallback = shuffle(pool.filter(loc => !usedIds.has(loc.id)));
+                for (const loc of fallback) {
+                    if (picked.length >= 12) break;
+                    picked.push(loc);
+                    usedIds.add(loc.id);
+                }
+            }
+
+            return shuffle(picked);
+        }
+
+        function startNewGame() {
+            const activeNames = [];
+            for (let i = 0; i < state.playerCount; i++) {
+                const clean = (state.playerNames[i] || '').trim() || `玩家 ${i + 1}`;
+                activeNames.push(clean);
+                state.playerNames[i] = clean;
+            }
+            saveSettings();
+
+            const pool = state.mode === 'normal' ? NORMAL_30 : (state.mode === 'special' ? SPECIAL_LOCATIONS : ALL_50_LOCATIONS);
+            const trueLoc = pool[Math.floor(Math.random() * pool.length)];
+
+            state.trueLocation = trueLoc;
+            state.candidateLocations = generate12Candidates(pool, trueLoc);
+            state.eliminatedIds.clear();
+            state.selectedVoteIndices.clear();
+
+            const spySet = new Set(shuffle(Array.from({ length: state.playerCount }, (_, i) => i)).slice(0, state.spyCount));
+            let rolePool = shuffle(trueLoc.roles);
+            let roleIdx = 0;
+
+            state.assignments = activeNames.map((name, idx) => {
+                if (spySet.has(idx)) return { name, isSpy: true, role: null };
+                if (roleIdx >= rolePool.length) {
+                    rolePool = shuffle(trueLoc.roles);
+                    roleIdx = 0;
+                }
+                return { name, isSpy: false, role: rolePool[roleIdx++] };
+            });
+
+            state.revealIndex = 0;
+            stopTimer();
+            resetTimerToSettings();
+            prepareHandoffUI();
+            goToScreen('reveal');
+        }
+
+        /* =====================================================================
+           八、防偷窺交接與角色卡
+           ===================================================================== */
+        function prepareHandoffUI() {
+            const p = state.assignments[state.revealIndex];
+            document.getElementById('reveal-progress').textContent = `第 ${state.revealIndex + 1} / ${state.assignments.length} 位`;
+            document.getElementById('handoff-player-name').textContent = p.name;
+            document.getElementById('reveal-handoff-box').classList.remove('hidden');
+            document.getElementById('reveal-card-box').classList.add('hidden');
+        }
+
+        function showPlayerCard() {
+            const p = state.assignments[state.revealIndex];
+            const cardStyle = document.getElementById('identity-card-style');
+            const bgWrap = document.getElementById('card-bg-image-wrap');
+            const civContent = document.getElementById('civilian-content');
+            const spyContent = document.getElementById('spy-content');
+
+            document.getElementById('card-owner-name').textContent = p.name;
+
+            if (p.isSpy) {
+                cardStyle.className = 'spy-card rounded-2xl overflow-hidden relative min-h-[330px] flex flex-col';
+                bgWrap.classList.add('hidden');
+                civContent.classList.add('hidden');
+                spyContent.classList.remove('hidden');
+            } else {
+                const loc = state.trueLocation;
+                const imgEl = document.getElementById('card-location-img');
+                const fallback = makeFallbackSvg(loc);
+                imgEl.onerror = function() { this.onerror = null; this.src = fallback; };
+                imgEl.src = getLocationImageUrl(loc);
+
+                cardStyle.className = 'parchment-card rounded-2xl overflow-hidden relative min-h-[330px] flex flex-col';
+                bgWrap.classList.remove('hidden');
+                spyContent.classList.add('hidden');
+                civContent.classList.remove('hidden');
+                document.getElementById('card-location-name').textContent = loc.name;
+                document.getElementById('card-role-name').textContent = p.role;
+            }
+
+            const isLast = state.revealIndex === state.assignments.length - 1;
+            document.getElementById('btn-next-player').textContent = isLast ? '隱藏並進入討論階段' : '隱藏並交給下一位';
+
+            document.getElementById('reveal-handoff-box').classList.add('hidden');
+            document.getElementById('reveal-card-box').classList.remove('hidden');
+        }
+
+        function hideCardAndNext() {
+            document.getElementById('card-location-name').textContent = '';
+            document.getElementById('card-role-name').textContent = '';
+            document.getElementById('card-location-img').src = '';
+            document.getElementById('reveal-card-box').classList.add('hidden');
+
+            state.revealIndex++;
+            if (state.revealIndex < state.assignments.length) {
+                prepareHandoffUI();
+            } else {
+                renderDiscussUI();
+                goToScreen('discuss');
+            }
+        }
+
+        /* =====================================================================
+           九、討論階段、12 張候選地點圖片卡與 Web Audio API 計時器
+           ===================================================================== */
+        function renderDiscussUI() {
+            const grid = document.getElementById('candidate-locations-grid');
+            grid.innerHTML = '';
+
+            state.candidateLocations.forEach(loc => {
+                const isElim = state.eliminatedIds.has(loc.id);
+                const fallback = makeFallbackSvg(loc);
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `dossier-panel rounded-xl overflow-hidden text-left relative h-28 sm:h-32 transition-all active:scale-[0.97] ${isElim ? 'location-eliminated' : 'hover:border-noir-parchmentMuted/70'}`;
+                card.innerHTML = `
+                    <img src="${getLocationImageUrl(loc)}" onerror="this.onerror=null;this.src='${fallback}';" alt="${loc.name}" class="w-full h-full object-cover" loading="lazy">
+                    <div class="loc-img-overlay absolute inset-0"></div>
+                    <div class="absolute inset-0 p-2.5 flex flex-col justify-end">
+                        <div class="loc-title font-serif text-xs sm:text-sm font-bold text-white leading-tight drop-shadow">
+                            ${loc.name}
+                        </div>
+                        <div class="text-[9px] text-noir-parchment/75 mt-0.5 truncate">${loc.category}</div>
+                    </div>
+                `;
+                card.onclick = () => {
+                    if (state.eliminatedIds.has(loc.id)) state.eliminatedIds.delete(loc.id);
+                    else state.eliminatedIds.add(loc.id);
+                    renderDiscussUI();
+                };
+                grid.appendChild(card);
+            });
+
+            updateTimerDisplay();
+        }
+
+        function resetTimerToSettings() {
+            state.timerSecondsLeft = state.discussMinutes * 60;
+            state.timerRunning = false;
+            document.getElementById('timer-banner').classList.add('hidden');
+            document.getElementById('btn-timer-toggle').textContent = '開始';
+            document.getElementById('timer-display').classList.remove('timer-urgent');
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(state.timerSecondsLeft / 60);
+            const s = state.timerSecondsLeft % 60;
+            const el = document.getElementById('timer-display');
+            el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            el.classList.toggle('timer-urgent', state.timerSecondsLeft <= 30 && state.timerSecondsLeft > 0 && state.timerRunning);
+        }
+
+        function toggleTimer() {
+            if (state.timerRunning) {
+                stopTimer();
+                document.getElementById('btn-timer-toggle').textContent = '繼續';
+            } else {
+                if (state.timerSecondsLeft <= 0) resetTimerToSettings();
+                state.timerRunning = true;
+                document.getElementById('btn-timer-toggle').textContent = '暫停';
+                document.getElementById('timer-banner').classList.add('hidden');
+                state.timerInterval = setInterval(() => {
+                    state.timerSecondsLeft--;
+                    updateTimerDisplay();
+                    if (state.timerSecondsLeft <= 0) {
+                        stopTimer();
+                        const banner = document.getElementById('timer-banner');
+                        banner.textContent = '討論時間已結束！請立即進入投票階段揭曉真相。';
+                        banner.classList.remove('hidden');
+                        document.getElementById('btn-timer-toggle').textContent = '重設';
+                        playAlarmSound();
+                        showToast('討論時間結束！', true);
+                    }
+                }, 1000);
+            }
+        }
+
+        function stopTimer() {
+            state.timerRunning = false;
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+        }
+
+        function playAlarmSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                [0, 0.45, 0.9].forEach(offset => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(196, now + offset);
+                    osc.frequency.exponentialRampToValueAtTime(130.8, now + offset + 0.35);
+                    gain.gain.setValueAtTime(0.001, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.38);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.4);
+                });
+            } catch (e) { console.warn('音效播放失敗', e); }
+        }
+
+        function openTimeSettingsModal() { document.getElementById('modal-time').classList.remove('hidden'); }
+
+        function setDiscussMinutes(mins) {
+            state.discussMinutes = mins;
+            saveSettings();
+            stopTimer();
+            resetTimerToSettings();
+            closeModal('modal-time');
+            showToast(`討論時間已設為 ${mins} 分鐘`);
+        }
+
+        function applyCustomMinutes() {
+            const val = parseInt(document.getElementById('custom-minutes-input').value, 10);
+            if (!val || val < 1 || val > 60) {
+                showToast('請輸入 1 至 60 之間的分鐘數', true);
+                return;
+            }
+            setDiscussMinutes(val);
+        }
+
+        /* =====================================================================
+           十、Spy 自爆、投票與結算
+           ===================================================================== */
+        function openSpyGuessModal() {
+            const grid = document.getElementById('spy-guess-grid');
+            grid.innerHTML = '';
+            state.candidateLocations.forEach(loc => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn-secondary rounded-xl p-3 text-left text-xs sm:text-sm font-serif font-bold hover:border-noir-bloodLight hover:text-white';
+                btn.textContent = loc.name;
+                btn.onclick = () => {
+                    closeModal('modal-spy-guess');
+                    stopTimer();
+                    const correct = loc.id === state.trueLocation.id;
+                    renderResultScreen({
+                        spyWon: correct,
+                        reason: correct ? `Spy 成功自爆並準確猜中「${loc.name}」` : `Spy 自爆猜測「${loc.name}」，但答案錯誤！`,
+                        accusedIndices: new Set()
+                    });
+                    goToScreen('result');
+                };
+                grid.appendChild(btn);
+            });
+            document.getElementById('modal-spy-guess').classList.remove('hidden');
+        }
+
+        function goToVoteScreen() {
+            stopTimer();
+            state.selectedVoteIndices.clear();
+            renderVoteUI();
+            goToScreen('vote');
+        }
+
+        function backToDiscuss() { goToScreen('discuss'); }
+
+        function renderVoteUI() {
+            const req = state.spyCount;
+            document.getElementById('vote-required-count').textContent = req;
+            document.getElementById('vote-selected-hint').textContent = `已選擇：${state.selectedVoteIndices.size} / ${req} 人`;
+
+            const list = document.getElementById('vote-players-list');
+            list.innerHTML = '';
+            state.assignments.forEach((p, idx) => {
+                const isSel = state.selectedVoteIndices.has(idx);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full rounded-xl p-4 flex items-center justify-between border transition-all ${
+                    isSel ? 'bg-noir-blood/25 border-noir-bloodLight text-white shadow-[0_0_14px_rgba(139,0,0,0.3)]' : 'dossier-panel text-noir-parchment hover:border-noir-parchmentMuted/60'
+                }`;
+                btn.innerHTML = `
+                    <span class="font-serif text-base font-bold">${p.name}</span>
+                    <span class="text-xs px-2.5 py-1 rounded-full border ${isSel ? 'bg-noir-blood border-noir-bloodLight text-white' : 'border-noir-border text-noir-parchmentMuted'}">${isSel ? '已指控' : '選擇'}</span>
+                `;
+                btn.onclick = () => {
+                    if (isSel) state.selectedVoteIndices.delete(idx);
+                    else {
+                        if (state.selectedVoteIndices.size >= req) {
+                            showToast(`本局只需選出 ${req} 名懷疑對象`, true);
+                            return;
+                        }
+                        state.selectedVoteIndices.add(idx);
+                    }
+                    renderVoteUI();
+                };
+                list.appendChild(btn);
+            });
+
+            const ready = state.selectedVoteIndices.size === req;
+            const confirmBtn = document.getElementById('btn-confirm-vote');
+            confirmBtn.disabled = !ready;
+            confirmBtn.className = ready
+                ? 'btn-primary w-full py-4 rounded-xl font-serif text-base font-bold tracking-widest'
+                : 'btn-primary w-full py-4 rounded-xl font-serif text-base font-bold tracking-widest opacity-40 cursor-not-allowed';
+        }
+
+        function confirmVoteAndReveal() {
+            if (state.selectedVoteIndices.size !== state.spyCount) return;
+            let caught = 0;
+            state.selectedVoteIndices.forEach(idx => { if (state.assignments[idx].isSpy) caught++; });
+            const allCaught = caught === state.spyCount;
+            renderResultScreen({
+                spyWon: !allCaught,
+                reason: allCaught ? (state.spyCount > 1 ? '全數潛伏者（Spy）均被揪出！' : '潛伏者（Spy）被成功揪出！') : `平民投票失誤（僅抓出 ${caught} / ${state.spyCount} 名 Spy）`,
+                accusedIndices: new Set(state.selectedVoteIndices)
+            });
+            goToScreen('result');
+        }
+
+        function renderResultScreen({ spyWon, reason, accusedIndices }) {
+            const header = document.getElementById('result-header-card');
+            const title = document.getElementById('result-winner-title');
+            if (spyWon) {
+                header.className = 'rounded-2xl p-5 text-center border bg-noir-blood/25 border-noir-bloodLight text-noir-parchment';
+                title.textContent = 'Spy 陣營勝利';
+                title.className = 'font-serif text-3xl sm:text-4xl font-black tracking-wider mb-1.5 text-noir-bloodLight';
+            } else {
+                header.className = 'rounded-2xl p-5 text-center border bg-[#19261b] border-[#4a7a52] text-noir-parchment';
+                title.textContent = '平民陣營勝利';
+                title.className = 'font-serif text-3xl sm:text-4xl font-black tracking-wider mb-1.5 text-[#8fd19e]';
+            }
+            document.getElementById('result-reason-text').textContent = reason;
+
+            const loc = state.trueLocation;
+            const img = document.getElementById('result-true-img');
+            const fallback = makeFallbackSvg(loc);
+            img.onerror = function() { this.onerror = null; this.src = fallback; };
+            img.src = getLocationImageUrl(loc);
+            document.getElementById('result-true-location').textContent = loc.name;
+            document.getElementById('result-location-meta').textContent = `${loc.type === 'normal' ? '正常場景' : '特殊場景'}｜${loc.category}`;
+
+            const list = document.getElementById('result-players-list');
+            list.innerHTML = '';
+            state.assignments.forEach((p, idx) => {
+                const accused = accusedIndices.has(idx);
+                const row = document.createElement('div');
+                row.className = `rounded-lg p-3 border flex items-center justify-between gap-2 ${
+                    p.isSpy ? 'bg-noir-blood/15 border-noir-blood/70' : 'bg-noir-bg/70 border-noir-border'
+                }`;
+                row.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="font-serif font-bold text-sm text-noir-parchment flex items-center">
+                            <span class="truncate">${p.name}</span>
+                            ${accused ? '<span class="text-[10px] px-2 py-0.5 rounded bg-noir-blood text-white ml-2">被指控</span>' : ''}
+                        </div>
+                        <div class="text-xs ${p.isSpy ? 'text-noir-bloodLight font-bold' : 'text-noir-parchmentMuted'} mt-0.5">
+                            ${p.isSpy ? 'Spy（潛伏者）' : `平民・${p.role}`}
+                        </div>
+                    </div>
+                    <div class="text-xs font-serif font-bold shrink-0 ${p.isSpy ? 'text-noir-bloodLight' : 'text-noir-gold'}">
+                        ${p.isSpy ? (accused ? '被抓出' : '成功潛伏') : (accused ? '遭冤枉' : '平民')}
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function playAgainKeepSettings() { startNewGame(); }
+    </script>
+</body>
+</html>
